@@ -177,7 +177,8 @@ $ads = clearlot_email_ads();
 $customer = array_merge($customer, clearlot_ads_text($ads));
 $customerHtml = clearlot_confirmation_html([
     'siteName' => $cfg['siteName'],
-    'siteUrl' => $cfg['siteUrl'] ?? '',
+    // Older config.php files have no siteUrl: fall back to the address this booking came in on.
+    'siteUrl' => ($cfg['siteUrl'] ?? '') !== '' ? $cfg['siteUrl'] : (preg_match('/^[a-z0-9.-]+$/i', (string) ($_SERVER['HTTP_HOST'] ?? '')) ? 'https://' . $_SERVER['HTTP_HOST'] : ''),
     'phone' => $cfg['phone'],
     'first' => $first,
     'winter' => $winter,
