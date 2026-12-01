@@ -47,8 +47,11 @@ Every booking sends two emails:
 
 - **To you** (`bookingEmail`): the work order, address with a map link, customer details and notes.
   Reply goes straight to the customer.
-- **To the customer**: their work order with prices and GST, the "cleared by" time, and what happens next.
-  The email field in the booking form is required for this.
+- **To the customer**: a designed HTML email in the site's style: their work order with prices and GST,
+  the "cleared by" time, what happens next and a call button. It ends with ads for other local businesses
+  (TurboBoost YQR and Haul Yeah YQR), set in `email-ads.json`. A plain-text copy goes along for mail apps
+  that don't show HTML. The email field in the booking form is required for this. The template is
+  `src/api/email.php`.
 
 By default the server's built-in mail sends them. That works without setup but can land in spam,
 especially from a temporary `hostingersite.com` address. For reliable delivery, create a mailbox on your
@@ -101,6 +104,7 @@ Then add the site to **Google Search Console** and submit `https://yourdomain/si
 |---|---|
 | Prices, season dates, snowfall trigger, visits per month for the winter price | `prices.json` |
 | Phone, emails, domain, Google Ads | `site.config.json` |
+| Ads at the bottom of the customer's confirmation email | `email-ads.json` |
 | Option names and descriptions | `src/catalog.mjs` |
 | Page text | `src/pages.mjs` |
 | Colours, sizes | `src/assets/style.css` (see `DESIGN.md`) |

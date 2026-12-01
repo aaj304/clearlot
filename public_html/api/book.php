@@ -6,6 +6,7 @@
  */
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/email.php';
 
 $cfg = clearlot_settings();
 $catalog = json_decode((string) file_get_contents(__DIR__ . '/catalog.json'), true);
@@ -138,6 +139,16 @@ if ($notes !== '') {
 
 // ---------- The customer's confirmation ----------
 $first = explode(' ', $name)[0];
+$triggerCm = $catalog['triggerCm'] ?? 5;
+$next = $winter ? [
+    'We call you at ' . $phone . ' to set up a time to see your home.',
+    'We visit and give you a free estimate for the whole winter.',
+    'Once you say yes, we clear after every snowfall, within 24 hours after it stops. Nothing has been charged.',
+] : [
+    'We call you at ' . $phone . ' to confirm the details.',
+    'We clear your snow within 24 hours of your booking.',
+    'You pay after we confirm. Nothing has been charged.',
+];
 $customer = array_merge([
     "Hi $first,",
     '',
@@ -148,20 +159,12 @@ $customer = array_merge([
     "  Booking number: $ref",
     "  Address: $fullAddress",
     '  Plan: ' . $L['plan'][$plan],
-    $plan === 'once' ? "  Cleared by: $due" : '  We clear within 24 hours after every snowfall of ' . ($catalog['triggerCm'] ?? 5) . ' cm or more',
+    $plan === 'once' ? "  Cleared by: $due" : "  We clear within 24 hours after every snowfall of $triggerCm cm or more",
     '',
 ], $workOrder, [
     '',
     'What happens next',
-    ...($winter ? [
-        '  1. We call you at ' . $phone . ' to set up a time to see your home.',
-        '  2. We visit and give you a free estimate for the whole winter.',
-        '  3. Once you say yes, we clear after every snowfall, within 24 hours after it stops. Nothing has been charged.',
-    ] : [
-        '  1. We call you at ' . $phone . ' to confirm the details.',
-        '  2. We clear your snow within 24 hours of your booking.',
-        '  3. You pay after we confirm. Nothing has been charged.',
-    ]),
+    ...array_map(fn ($step, $i) => '  ' . ($i + 1) . '. ' . $step, $next, array_keys($next)),
     '',
     'Need to change something? ' . ($cfg['phone'] !== '' ? 'Call us at ' . $cfg['phone'] . ' or reply to this email.' : 'Reply to this email.'),
     '',
@@ -169,10 +172,36 @@ $customer = array_merge([
 ]);
 if ($forOther) array_splice($customer, 7, 0, ['  Booked for: ' . $otherName]);
 
+// The same confirmation as a designed HTML email, with the local ads at the bottom.
+$ads = clearlot_email_ads();
+$customer = array_merge($customer, clearlot_ads_text($ads));
+$customerHtml = clearlot_confirmation_html([
+    'siteName' => $cfg['siteName'],
+    'siteUrl' => $cfg['siteUrl'] ?? '',
+    'phone' => $cfg['phone'],
+    'first' => $first,
+    'winter' => $winter,
+    'ref' => $ref,
+    'address' => $fullAddress,
+    'mapUrl' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($fullAddress),
+    'plan' => $L['plan'][$plan],
+    'bookedFor' => $forOther ? $otherName . ($otherPhone !== '' ? ", $otherPhone" : '') : '',
+    'customerPhone' => $phone,
+    'booked' => $now->format('D M j, g:i a'),
+    'cleared' => $winter ? "Within 24 hours after each snowfall of $triggerCm cm or more" : $due,
+    'lines' => array_map(fn ($l) => [$l[0], $winter ? '' : $money($l[1])], $lines),
+    'subtotal' => $money($total),
+    'gst' => $money($gst),
+    'total' => $money($total + $gst),
+    'unit' => $unit,
+    'next' => $next,
+    'ads' => $ads,
+]);
+
 $ownerMailed = $cfg['bookingEmail'] !== ''
     ? clearlot_send($cfg, $cfg['bookingEmail'], ($winter ? "Winter estimate request $ref: " : "New booking $ref: ") . $L['driveway'][$driveway] . ', ' . $L['plan'][$plan] . " at $address", implode("\n", $owner), $email)
     : false;
-$customerMailed = clearlot_send($cfg, $email, $winter ? "Your free whole winter estimate request $ref" : "Your snow removal booking $ref", implode("\n", $customer), $cfg['bookingEmail']);
+$customerMailed = clearlot_send($cfg, $email, $winter ? "Your free whole winter estimate request $ref" : "Your snow removal booking $ref", implode("\n", $customer), $cfg['bookingEmail'], $customerHtml);
 
 $booking = [
     'ref' => $ref,
