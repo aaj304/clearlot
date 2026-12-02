@@ -63,43 +63,67 @@ writeFileSync(join(OUT, "api/.htaccess"), `Options -Indexes\n<FilesMatch "\\.(js
 // Search engines.
 const base = site.siteUrl.replace(/\/$/, "");
 const indexable = pages.filter((p) => !p.noindex);
+// lastmod is the build date: every upload replaces every page.
+const today = new Date().toISOString().slice(0, 10);
 writeFileSync(
   join(OUT, "sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexable
-    .map((p) => `  <url><loc>${base}${p.path}</loc></url>`)
+    .map((p) => `  <url><loc>${base}${p.path}</loc><lastmod>${today}</lastmod></url>`)
     .join("\n")}\n</urlset>\n`,
 );
+// The thank-you page is not blocked here on purpose: it carries a noindex tag, and Google
+// only sees that tag if it may fetch the page. Google Ads' own crawler ignores "User-agent: *".
 writeFileSync(
   join(OUT, "robots.txt"),
   site.preview
     ? "# Preview copy: keep it out of search results.\nUser-agent: *\nDisallow: /\n"
-    : `User-agent: *\nDisallow: /api/\nDisallow: /thank-you/\n\nSitemap: ${base}/sitemap.xml\n`,
+    : `User-agent: *\nDisallow: /api/\n\nSitemap: ${base}/sitemap.xml\n`,
 );
 
+// Hidden files like this one are easy to lose: some zip tools and file managers skip names
+// that start with a dot. After uploading, check that public_html/.htaccess and
+// public_html/api/.htaccess are there (File Manager → Settings → Show hidden files).
 writeFileSync(
   join(OUT, ".htaccess"),
   `# ClearLot YQR
 Options -Indexes
 ErrorDocument 404 /404.html
 DirectoryIndex index.html index.php
+AddType font/woff2 .woff2
 
-# Send everyone to https.
 RewriteEngine On
+
+# One address for every page, so Google and Google Ads see a single site:
+# www goes to the plain domain, http goes to https, /page/index.html goes to /page/.
+RewriteCond %{HTTP_HOST} ^www\\.(.+)$ [NC]
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteCond %{THE_REQUEST} \\s/+((?:[^?\\s]*/)?)index\\.html[?\\s] [NC]
+RewriteRule ^ https://%{HTTP_HOST}/%1 [L,R=301]
 
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# CSS and JS links carry a ?v= version that changes on every build, so browsers can keep them a year.
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType text/css "access plus 1 year"
   ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
   ExpiresByType font/woff2 "access plus 1 year"
   ExpiresByType image/svg+xml "access plus 1 month"
   ExpiresByType image/png "access plus 1 month"
   ExpiresByType text/html "access plus 0 seconds"
 </IfModule>
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/json
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript image/svg+xml application/json application/xml text/plain
 </IfModule>
 `,
 );

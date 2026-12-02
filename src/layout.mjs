@@ -111,10 +111,16 @@ ${page.noindex || site.preview ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:title" content="${esc(page.title)}">
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${url}">
+<meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:image" content="${site.siteUrl.replace(/\/$/, "")}/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(site.name)}: snow removal in Regina">
 <meta property="og:locale" content="en_CA">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f4ef">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v=${page.version}">

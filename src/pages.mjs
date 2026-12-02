@@ -46,6 +46,10 @@ export function buildPages(site, prices) {
     name: site.name,
     url: `${base}/`,
     description: "Driveway, sidewalk and walkway snow removal for homes in Regina, Saskatchewan, cleared within 24 hours.",
+    logo: `${base}/assets/logo.png`,
+    image: `${base}/assets/share.png`,
+    // A service-area business: city only, no street address.
+    address: { "@type": "PostalAddress", addressLocality: "Regina", addressRegion: "SK", addressCountry: "CA" },
     areaServed: { "@type": "City", name: "Regina", containedInPlace: { "@type": "AdministrativeArea", name: "Saskatchewan" } },
     priceRange: "$$",
     ...(phone ? { telephone: phone } : {}),
@@ -304,6 +308,7 @@ ${ctaBand()}`,
     scripts: `<script src="/assets/book.js?v=${prices.__version}" defer></script>`,
     body: `<section class="book">
   <div class="wrap">
+    <h1 class="sr-only">Book snow removal in Regina</h1>
     <form id="book-form" class="book-grid" method="post" action="/api/book.php" novalidate data-plan="">
       <div>
         <div class="progress" aria-hidden="true">${Array.from({ length: 8 }, () => "<span></span>").join("")}</div>
@@ -652,6 +657,38 @@ ${ctaBand()}`,
   <div class="hero-actions"><a class="btn btn-primary" href="/book/">Book snow removal</a><a class="btn btn-quiet" href="/">Go to the home page</a></div>
 </div></section>`,
   });
+
+  // ---------- Structured data every page shares ----------
+  // The business goes on every indexable page, so a service page's provider link resolves on that page.
+  // The home page also names the site (Google shows it above the result); the rest get a breadcrumb.
+  const website = { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: `${base}/` };
+  const CRUMBS = {
+    "/book/": "Book snow removal",
+    "/driveway-snow-removal/": "Driveway snow removal",
+    "/sidewalk-snow-removal/": "Sidewalk snow removal",
+    "/snow-removal-for-seniors/": "Snow removal for seniors",
+    "/prices/": "Prices",
+    "/areas-we-serve/": "Areas we serve",
+    "/faq/": "Questions",
+    "/contact/": "Contact",
+    "/privacy/": "Privacy",
+  };
+  for (const page of pages) {
+    if (page.noindex) continue;
+    const own = [].concat(page.schema || []).filter((s) => s !== business);
+    const extra = page.path === "/" ? [website] : CRUMBS[page.path] ? [breadcrumb(page.path, CRUMBS[page.path])] : [];
+    page.schema = [business, ...own, ...extra];
+  }
+  function breadcrumb(path, name) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: `${base}/` },
+        { "@type": "ListItem", position: 2, name, item: `${base}${path}` },
+      ],
+    };
+  }
 
   return pages;
 }

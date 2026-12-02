@@ -83,8 +83,11 @@ addresses inside Regina. Without a key the address box works as a normal text fi
 2. Open the `public_html` folder. Delete the default `default.php` or `index.php` if there is one.
 3. Upload `clearlot-yqr-website.zip`, right-click it → **Extract** into `public_html`, then delete the zip.
    You should see `index.html`, `book`, `assets`, `api` and the other folders directly inside `public_html`.
-4. hPanel → **Security → SSL**: turn on the free SSL certificate.
-5. Open your domain and make a test booking with your own phone number. You should get the email.
+4. Check the two hidden files arrived: in File Manager turn on **Show hidden files**, then look for
+   `public_html/.htaccess` and `public_html/api/.htaccess`. Some zip tools leave out names that start with a dot.
+   Without them, www doesn't redirect, the custom 404 page and browser caching are off, and `/api/` data files are public.
+5. hPanel → **Security → SSL**: turn on the free SSL certificate (on clearlotyqr.ca it is already on, with HTTPS redirect).
+6. Open your domain and make a test booking with your own phone number. You should get the email.
 
 Bookings are emailed to `bookingEmail` and also saved to a file named `clearlot-bookings/bookings.jsonl`,
 one folder above `public_html`, where the public can't reach it. Hostinger's File Manager can open it.
@@ -96,7 +99,9 @@ one folder above `public_html`, where the public can't reach it. Hostinger's Fil
 3. Rebuild and upload. A booking counts when someone reaches the thank-you page; a call counts when someone taps a phone number.
 4. Point ads to the page that matches the search: driveway ads to `/driveway-snow-removal/`, seniors ads to `/snow-removal-for-seniors/`, general ads to `/`.
 
-Then add the site to **Google Search Console** and submit `https://yourdomain/sitemap.xml`.
+Then add the site to **Google Search Console** (Domain property, verified with a TXT record in hPanel → DNS)
+and submit `https://clearlotyqr.ca/sitemap.xml`. Each page carries business details for Google (Regina, SK,
+logo, phone once it is set), a breadcrumb, and share-preview tags; check them at https://search.google.com/test/rich-results.
 
 ## Editing
 
