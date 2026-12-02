@@ -74,8 +74,12 @@ function clearlot_from(array $s): string
     return 'bookings@' . ($host !== '' ? $host : 'localhost');
 }
 
-/** Sends a plain-text email. Uses SMTP when it is set up, otherwise the server's mail(). */
-function clearlot_send(array $s, string $to, string $subject, string $body, string $replyTo = ''): bool
+/**
+ * Sends an email. With $html it goes out as multipart/alternative: the HTML version for mail apps
+ * that show it, and $body as the plain-text version for the rest. Uses SMTP when it is set up,
+ * otherwise the server's mail().
+ */
+function clearlot_send(array $s, string $to, string $subject, string $body, string $replyTo = '', string $html = ''): bool
 {
     $from = clearlot_header_safe(clearlot_from($s));
     $to = clearlot_header_safe($to);
@@ -86,11 +90,35 @@ function clearlot_send(array $s, string $to, string $subject, string $body, stri
     $headers = [
         'From: ' . $encodedName . ' <' . $from . '>',
         'MIME-Version: 1.0',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
     ];
     if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) $headers[] = 'Reply-To: ' . clearlot_header_safe($replyTo);
     $body = str_replace(["\r\n", "\r"], "\n", $body);
+
+    if ($html === '') {
+        $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+        $headers[] = 'Content-Transfer-Encoding: 8bit';
+    } else {
+        // Quoted-printable keeps every line under the 998-character limit mail servers enforce.
+        $qp = fn (string $t): string => str_replace("\r\n", "\n", quoted_printable_encode(str_replace("\n", "\r\n", $t)));
+        $boundary = 'clearlot-' . bin2hex(random_bytes(12));
+        $headers[] = 'Content-Type: multipart/alternative; boundary="' . $boundary . '"';
+        $body = implode("\n", [
+            'This is a multi-part message in MIME format.',
+            '',
+            '--' . $boundary,
+            'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: quoted-printable',
+            '',
+            $qp($body),
+            '--' . $boundary,
+            'Content-Type: text/html; charset=UTF-8',
+            'Content-Transfer-Encoding: quoted-printable',
+            '',
+            $qp(str_replace(["\r\n", "\r"], "\n", $html)),
+            '--' . $boundary . '--',
+            '',
+        ]);
+    }
 
     if ($s['smtpHost'] !== '') {
         return clearlot_smtp($s, $from, $to, $encodedSubject, $headers, $body);

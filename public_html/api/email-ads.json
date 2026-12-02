@@ -1,0 +1,22 @@
+{
+  "_read_me": "Local businesses advertised at the bottom of the customer's booking confirmation email, in this order. Remove an entry to stop showing it. Links get tracking tags (utm_source=clearlotyqr) so the other site's analytics can count visits from these emails. Run `node build.mjs` after editing.",
+  "heading": "More help around Regina",
+  "ads": [
+    {
+      "name": "TurboBoost YQR",
+      "tag": "Battery boosts",
+      "headline": "Car won’t start in the cold?",
+      "text": "TurboBoost YQR comes to you with a battery boost, anywhere in Regina. Save the link for the next frosty morning.",
+      "button": "Get a boost",
+      "url": "https://turboboostyqr.ca"
+    },
+    {
+      "name": "Haul Yeah YQR",
+      "tag": "Junk removal, dump runs and small moves",
+      "headline": "Got stuff to get rid of?",
+      "text": "Haul Yeah YQR takes away old furniture and junk, does your dump runs and handles small moves across Regina.",
+      "button": "Book a haul",
+      "url": "https://haulyeahyqr.ca"
+    }
+  ]
+}

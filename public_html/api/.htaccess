@@ -2,6 +2,6 @@ Options -Indexes
 <FilesMatch "\.(json|txt|jsonl)$">
   Require all denied
 </FilesMatch>
-<Files "lib.php">
+<FilesMatch "^(lib|email)\.php$">
   Require all denied
-</Files>
+</FilesMatch>
